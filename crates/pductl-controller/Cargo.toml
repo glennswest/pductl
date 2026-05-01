@@ -1,0 +1,39 @@
+[package]
+name = "pductl-controller"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "kube-rs reconciler for the power.mkube.io CRDs."
+
+[[bin]]
+name = "pductl-controller"
+path = "src/main.rs"
+
+[dependencies]
+pductl-api = { workspace = true }
+pductl-driver = { workspace = true }
+
+kube = { workspace = true }
+k8s-openapi = { workspace = true }
+schemars = { workspace = true }
+
+tokio = { workspace = true }
+futures = { workspace = true }
+async-trait = { workspace = true }
+
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml = { workspace = true }
+
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+
+clap = { workspace = true }
+chrono = { workspace = true }
+humantime-serde = { workspace = true }
+humantime = { workspace = true }
