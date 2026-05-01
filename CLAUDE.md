@@ -50,12 +50,16 @@ All crates inherit via `version.workspace = true`.
 ## Work plan
 
 - [x] Scaffold workspace, Cargo.toml, README, gitignore, CHANGELOG
-- [ ] `pductl-api`: CRD types + JSONSchema derive
-- [ ] `pductl-driver`: trait + APC AP7932 SNMPv2c implementation
-- [ ] `pductl-controller`: reconciler binary, status updates
-- [ ] `deploy/`: CRD YAML + controller Deployment/RBAC
-- [ ] Container image (cross-compile arm64, scratch base, podman push to mkube registry)
-- [ ] Integration test against the real AP7932
+- [x] `pductl-api`: CRD types + JSONSchema derive
+- [x] `pductl-driver`: trait + APC AP7932 SNMPv2c implementation
+- [x] `pductl-controller`: reconciler binary, status updates
+- [x] `deploy/`: CRD YAML + controller Deployment/RBAC + scratch Dockerfile
+- [ ] First local build (`cargo build`) — verify dep set / API surfaces compile cleanly; fix anything that doesn't
+- [ ] Cross-compile aarch64-unknown-linux-musl (add target via rustup; may need musl SNMP linkage check)
+- [ ] Build + push container image via podman to the mkube registry
+- [ ] Apply CRDs and example to the cluster, validate against the real AP7932
+- [ ] Regenerate deploy/crds.yaml from `pductl-controller crds` once the binary builds, replacing the preserve-unknown-fields skeleton with full schemas
+- [ ] Cut v0.1.0 once the integration test passes
 
 ## Notes
 
