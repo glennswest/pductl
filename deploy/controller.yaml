@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pductl-controller
+  namespace: pductl-system
+  labels:
+    app.kubernetes.io/name: pductl-controller
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pductl-controller
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pductl-controller
+    spec:
+      serviceAccountName: pductl-controller
+      automountServiceAccountToken: true
+      # Tolerate ARM64 (mkube hosts) and AMD64; image is built arm64 per
+      # the project build pattern.
+      nodeSelector:
+        kubernetes.io/arch: arm64
+      containers:
+        - name: controller
+          image: registry.mkube.local/pductl-controller:latest
+          imagePullPolicy: Always
+          args: ["run"]
+          env:
+            - name: RUST_LOG
+              value: info,pductl_controller=info
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

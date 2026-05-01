@@ -1,0 +1,92 @@
+# NOTE: regenerate with `cargo run -p pductl-controller -- crds > deploy/crds.yaml`
+# after any change to crates/pductl-api. This skeleton uses
+# x-kubernetes-preserve-unknown-fields so the CRDs install before the
+# binary is built; the regenerated version has the full OpenAPI schema.
+
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: pdus.power.mkube.io
+spec:
+  group: power.mkube.io
+  scope: Namespaced
+  names:
+    kind: Pdu
+    listKind: PduList
+    plural: pdus
+    singular: pdu
+    shortNames: ["pdu"]
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Model
+          type: string
+          jsonPath: .spec.model
+        - name: Address
+          type: string
+          jsonPath: .spec.address
+        - name: Reachable
+          type: boolean
+          jsonPath: .status.reachable
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required: ["model", "address"]
+              x-kubernetes-preserve-unknown-fields: true
+            status:
+              type: object
+              x-kubernetes-preserve-unknown-fields: true
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: powergroups.power.mkube.io
+spec:
+  group: power.mkube.io
+  scope: Namespaced
+  names:
+    kind: PowerGroup
+    listKind: PowerGroupList
+    plural: powergroups
+    singular: powergroup
+    shortNames: ["pgrp"]
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Desired
+          type: string
+          jsonPath: .spec.desiredState
+        - name: Members
+          type: integer
+          jsonPath: .status.memberCount
+        - name: Ready
+          type: integer
+          jsonPath: .status.readyCount
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required: ["desiredState", "members"]
+              x-kubernetes-preserve-unknown-fields: true
+            status:
+              type: object
+              x-kubernetes-preserve-unknown-fields: true

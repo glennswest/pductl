@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pductl-system
+  labels:
+    app.kubernetes.io/name: pductl
+    app.kubernetes.io/managed-by: mkube

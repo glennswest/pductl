@@ -1,0 +1,53 @@
+# Example: one APC AP7932 with two named outlets, plus a PowerGroup that
+# energizes both PSUs of a single host with a 500 ms stagger between them.
+#
+# Replace the IP and the community before applying.
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: pdu-snmp
+  namespace: power
+type: Opaque
+stringData:
+  community: REPLACE_ME_RO_COMMUNITY
+---
+apiVersion: power.mkube.io/v1alpha1
+kind: Pdu
+metadata:
+  name: rack1-pdu
+  namespace: power
+spec:
+  model: apc-ap7932
+  address: 192.168.1.50
+  port: 161
+  pollInterval: 30s
+  snmp:
+    version: V2c
+    communityRef:
+      name: pdu-snmp
+      key: community
+  outlets:
+    - index: 1
+      name: rose1-psu-a
+      description: "rose1 power supply A"
+    - index: 2
+      name: rose1-psu-b
+      description: "rose1 power supply B"
+---
+apiVersion: power.mkube.io/v1alpha1
+kind: PowerGroup
+metadata:
+  name: rose1
+  namespace: power
+spec:
+  desiredState: On
+  members:
+    - pduRef: rack1-pdu
+      outlet:
+        name: rose1-psu-a
+    - pduRef: rack1-pdu
+      outlet:
+        name: rose1-psu-b
+  sequence:
+    delayMs: 500

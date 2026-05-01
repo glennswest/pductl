@@ -1,0 +1,24 @@
+# Scratch container image for the pductl controller.
+#
+# Build flow follows the mkube convention: the binary is cross-compiled on
+# the host (cargo build --release --target aarch64-unknown-linux-musl), then
+# this Dockerfile just stages a single static binary into a scratch layer.
+#
+#   cargo build --release --target aarch64-unknown-linux-musl -p pductl-controller
+#   podman build -f Dockerfile.scratch -t registry.mkube.local/pductl-controller:latest .
+#   podman push   registry.mkube.local/pductl-controller:latest
+#
+# No OS layer; the binary statically links musl and rustls.
+
+FROM scratch
+
+# CA roots so kube-rs (rustls) can verify the apiserver cert.
+COPY deploy/ca-bundle/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+
+# Static binary.
+COPY target/aarch64-unknown-linux-musl/release/pductl-controller /pductl-controller
+
+USER 65532:65532
+
+ENTRYPOINT ["/pductl-controller"]
+CMD ["run"]

@@ -1,0 +1,3 @@
+# Drop a ca-certificates.crt here for the scratch image build.
+# On Debian/Ubuntu hosts: cp /etc/ssl/certs/ca-certificates.crt deploy/ca-bundle/
+# Not committed by default to avoid binding the image to a specific host's bundle.
