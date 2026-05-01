@@ -1,0 +1,16 @@
+[package]
+name = "pductl-driver"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Driver trait and per-model implementations for pductl."
+
+[dependencies]
+pductl-api = { workspace = true }
+async-trait = { workspace = true }
+csnmp = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+tokio = { workspace = true }
