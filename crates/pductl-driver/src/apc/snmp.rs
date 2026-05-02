@@ -80,7 +80,6 @@ pub async fn connect(
         community.as_bytes().to_vec(),
         None,
         Some(timeout),
-        Some(2),
     )
     .await
     .map_err(|e| DriverError::Transport(format!("SNMP connect to {addr}: {e}")))
@@ -125,7 +124,7 @@ pub async fn set_int(
     value: i32,
 ) -> Result<(), DriverError> {
     client
-        .set(vec![(oid, ObjectValue::Integer(value))])
+        .set(oid, ObjectValue::Integer(value))
         .await
         .map_err(|e| DriverError::Transport(format!("SNMP set {oid}={value}: {e}")))?;
     Ok(())

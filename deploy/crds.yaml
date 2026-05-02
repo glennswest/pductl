@@ -1,51 +1,172 @@
-# NOTE: regenerate with `cargo run -p pductl-controller -- crds > deploy/crds.yaml`
-# after any change to crates/pductl-api. This skeleton uses
-# x-kubernetes-preserve-unknown-fields so the CRDs install before the
-# binary is built; the regenerated version has the full OpenAPI schema.
-
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   name: pdus.power.mkube.io
 spec:
   group: power.mkube.io
-  scope: Namespaced
   names:
+    categories: []
     kind: Pdu
-    listKind: PduList
     plural: pdus
+    shortNames:
+    - pdu
     singular: pdu
-    shortNames: ["pdu"]
+  scope: Namespaced
   versions:
-    - name: v1alpha1
-      served: true
-      storage: true
-      subresources:
-        status: {}
-      additionalPrinterColumns:
-        - name: Model
-          type: string
-          jsonPath: .spec.model
-        - name: Address
-          type: string
-          jsonPath: .spec.address
-        - name: Reachable
-          type: boolean
-          jsonPath: .status.reachable
-        - name: Age
-          type: date
-          jsonPath: .metadata.creationTimestamp
-      schema:
-        openAPIV3Schema:
-          type: object
-          properties:
-            spec:
-              type: object
-              required: ["model", "address"]
-              x-kubernetes-preserve-unknown-fields: true
-            status:
-              type: object
-              x-kubernetes-preserve-unknown-fields: true
+  - additionalPrinterColumns:
+    - jsonPath: .spec.model
+      name: Model
+      type: string
+    - jsonPath: .spec.address
+      name: Address
+      type: string
+    - jsonPath: .status.reachable
+      name: Reachable
+      type: boolean
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: Auto-generated derived type for PduSpec via `CustomResource`
+        properties:
+          spec:
+            description: A physical Power Distribution Unit. The `model` field selects the driver implementation that knows how to talk to it.
+            properties:
+              address:
+                description: Hostname or IP address of the management interface.
+                type: string
+              model:
+                description: 'Driver selector. Examples: `apc-ap7932`.'
+                type: string
+              outletCount:
+                description: Total outlet count. If omitted the driver may auto-detect.
+                format: uint32
+                minimum: 0.0
+                nullable: true
+                type: integer
+              outlets:
+                description: Optional per-outlet metadata. Outlets not listed here are still reachable by index.
+                items:
+                  description: Per-outlet spec entry. Lets users name outlets and pin a desired state at the device level (independent of any `PowerGroup` membership).
+                  properties:
+                    description:
+                      nullable: true
+                      type: string
+                    desiredState:
+                      description: Optional desired state for this outlet, applied directly. Overridden at runtime by any `PowerGroup` that includes this outlet — last-write wins, so prefer one or the other.
+                      enum:
+                      - On
+                      - Off
+                      - Cycle
+                      nullable: true
+                      type: string
+                    index:
+                      description: 1-based outlet index as the PDU reports it.
+                      format: uint32
+                      minimum: 0.0
+                      type: integer
+                    name:
+                      description: Optional symbolic name. Must be unique within the `Pdu`.
+                      nullable: true
+                      type: string
+                  required:
+                  - index
+                  type: object
+                type: array
+              pollInterval:
+                description: Reconcile/poll interval as a humantime string (e.g. `30s`, `1m`). Defaults to 30s when unset.
+                nullable: true
+                type: string
+              port:
+                description: Override the default management port for this transport (e.g. SNMP 161).
+                format: uint16
+                minimum: 0.0
+                nullable: true
+                type: integer
+              snmp:
+                description: SNMP transport configuration. Required for SNMP-based models.
+                nullable: true
+                properties:
+                  communityRef:
+                    description: Community string, supplied via Secret. Required for V2c.
+                    nullable: true
+                    properties:
+                      key:
+                        type: string
+                      name:
+                        type: string
+                    required:
+                    - key
+                    - name
+                    type: object
+                  version:
+                    enum:
+                    - V2c
+                    type: string
+                required:
+                - version
+                type: object
+            required:
+            - address
+            - model
+            type: object
+          status:
+            nullable: true
+            properties:
+              firmware:
+                description: Reported firmware version.
+                nullable: true
+                type: string
+              lastError:
+                description: Human-readable last error if the most recent reconcile failed.
+                nullable: true
+                type: string
+              lastObservedAt:
+                description: RFC3339 timestamp of the most recent successful observation.
+                nullable: true
+                type: string
+              model:
+                description: Reported model string (often more specific than `spec.model`).
+                nullable: true
+                type: string
+              outlets:
+                description: One entry per outlet known on the device.
+                items:
+                  properties:
+                    index:
+                      format: uint32
+                      minimum: 0.0
+                      type: integer
+                    name:
+                      nullable: true
+                      type: string
+                    state:
+                      description: Desired or observed power state for an outlet.
+                      enum:
+                      - On
+                      - Off
+                      - Cycle
+                      type: string
+                  required:
+                  - index
+                  - state
+                  type: object
+                type: array
+              reachable:
+                default: false
+                description: Whether the controller could reach the PDU on the last poll.
+                type: boolean
+            type: object
+        required:
+        - spec
+        title: Pdu
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
 ---
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
@@ -53,40 +174,147 @@ metadata:
   name: powergroups.power.mkube.io
 spec:
   group: power.mkube.io
-  scope: Namespaced
   names:
+    categories: []
     kind: PowerGroup
-    listKind: PowerGroupList
     plural: powergroups
+    shortNames:
+    - pgrp
     singular: powergroup
-    shortNames: ["pgrp"]
+  scope: Namespaced
   versions:
-    - name: v1alpha1
-      served: true
-      storage: true
-      subresources:
-        status: {}
-      additionalPrinterColumns:
-        - name: Desired
-          type: string
-          jsonPath: .spec.desiredState
-        - name: Members
-          type: integer
-          jsonPath: .status.memberCount
-        - name: Ready
-          type: integer
-          jsonPath: .status.readyCount
-        - name: Age
-          type: date
-          jsonPath: .metadata.creationTimestamp
-      schema:
-        openAPIV3Schema:
-          type: object
-          properties:
-            spec:
-              type: object
-              required: ["desiredState", "members"]
-              x-kubernetes-preserve-unknown-fields: true
-            status:
-              type: object
-              x-kubernetes-preserve-unknown-fields: true
+  - additionalPrinterColumns:
+    - jsonPath: .spec.desiredState
+      name: Desired
+      type: string
+    - jsonPath: .status.memberCount
+      name: Members
+      type: integer
+    - jsonPath: .status.readyCount
+      name: Ready
+      type: integer
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: Auto-generated derived type for PowerGroupSpec via `CustomResource`
+        properties:
+          spec:
+            description: A logical group of outlets to be driven to the same desired state. Members may live on different `Pdu` resources, so `PowerGroup` handles both individual outlet control (one member) and rack-wide groups.
+            properties:
+              desiredState:
+                description: State to drive every member to.
+                enum:
+                - On
+                - Off
+                - Cycle
+                type: string
+              members:
+                description: Members of the group. Must be non-empty.
+                items:
+                  properties:
+                    outlet:
+                      description: Reference to an outlet on a `Pdu`. Either by index (1-based, matches the PDU's own numbering) or by the symbolic name declared in `Pdu.spec.outlets`.
+                      oneOf:
+                      - required:
+                        - index
+                      - required:
+                        - name
+                      properties:
+                        index:
+                          description: 1-based outlet number as the PDU itself reports it.
+                          format: uint32
+                          minimum: 0.0
+                          type: integer
+                        name:
+                          description: Symbolic name declared on the `Pdu` resource.
+                          type: string
+                      type: object
+                    pduRef:
+                      description: Name of a `Pdu` resource in the same namespace.
+                      type: string
+                  required:
+                  - outlet
+                  - pduRef
+                  type: object
+                type: array
+              sequence:
+                description: Optional staggered sequencing (e.g. delay between PSU power-ons).
+                nullable: true
+                properties:
+                  delayMs:
+                    description: Delay applied between each member transition, in milliseconds.
+                    format: uint32
+                    minimum: 0.0
+                    type: integer
+                  order:
+                    description: 'Optional explicit ordering: indices into `spec.members`. If unset, members are processed in their declared order.'
+                    items:
+                      format: uint32
+                      minimum: 0.0
+                      type: integer
+                    type: array
+                required:
+                - delayMs
+                type: object
+            required:
+            - desiredState
+            - members
+            type: object
+          status:
+            nullable: true
+            properties:
+              lastError:
+                nullable: true
+                type: string
+              lastObservedAt:
+                nullable: true
+                type: string
+              memberCount:
+                default: 0
+                description: Total members in spec.
+                format: uint32
+                minimum: 0.0
+                type: integer
+              members:
+                items:
+                  properties:
+                    outletIndex:
+                      format: uint32
+                      minimum: 0.0
+                      type: integer
+                    outletName:
+                      nullable: true
+                      type: string
+                    pduRef:
+                      type: string
+                    state:
+                      description: Desired or observed power state for an outlet.
+                      enum:
+                      - On
+                      - Off
+                      - Cycle
+                      type: string
+                  required:
+                  - outletIndex
+                  - pduRef
+                  - state
+                  type: object
+                type: array
+              readyCount:
+                default: 0
+                description: Number of members observed in the desired state.
+                format: uint32
+                minimum: 0.0
+                type: integer
+            type: object
+        required:
+        - spec
+        title: PowerGroup
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
